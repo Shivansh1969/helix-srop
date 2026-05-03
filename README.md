@@ -69,24 +69,29 @@ and skips cleanly if `ingest.py` hasn't been run.
                     POST /v1/chat/{session_id}
                               │
                               ▼
-                ┌──────────────────────────────┐
-                │    SROP Pipeline             │
-                │  1. Load Session.state ──── JSON column on sessions table
-                │  2. Build root agent (per-turn, state injected)
-                │  3. Run via InMemoryRunner (timeout = LLM_TIMEOUT_SECONDS)
-                │  4. Walk events → routed_to, tool_calls, chunk_ids, text
-                │  5. Persist Message×2 + AgentTrace + state, atomically
-                │  6. Return PipelineResult                                  │
-                └──────────────┬───────────────┘
+                ┌─────────────────────────────────────┐
+                │    SROP Pipeline                    │
+                │  1. Load Session.state ──           │
+                │     JSON column on sessions table   │
+                │  2. Build root agent (per-turn,     │
+                │     state injected)                 │
+                │  3. Run via InMemoryRunner          │
+                │     (timeout = LLM_TIMEOUT_SECONDS) │
+                │  4. Walk events → routed_to,        │
+                │     tool_calls, chunk_ids, text     │
+                │  5. Persist Message×2 + AgentTrace  │
+                │     + state, atomically             │
+                │  6. Return PipelineResult           │
+                └──────────────┬──────────────────────┘
                                │ ADK AgentTool dispatch
                   ┌────────────┴────────────┐
                   ▼                         ▼
-       ┌────────────────────┐   ┌────────────────────┐
-       │  knowledge_agent   │   │   account_agent    │
-       │  tool: search_docs │   │  tools:            │
-       │  → Chroma + MiniLM │   │   get_recent_builds│
+       ┌────────────────────┐   ┌─────────────────────┐
+       │  knowledge_agent   │   │   account_agent     │
+       │  tool: search_docs │   │  tools:             │
+       │  → Chroma + MiniLM │   │   get_recent_builds │
        │                    │   │   get_account_status│
-       └─────────┬──────────┘   └──────────┬─────────┘
+       └─────────┬──────────┘   └──────────┬──────────┘
                  │                         │
                  ▼                         ▼
          ChromaDB (cosine)             Mock data
